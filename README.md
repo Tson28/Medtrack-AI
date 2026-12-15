@@ -215,7 +215,7 @@ Lệnh kiểm tra đầu ra ONNX khớp với PyTorch, đo độ trễ và thôn
 
 | Giai đoạn | Nội dung | Trạng thái |
 |-----------|----------|-----------|
-| 0 | Khung repo, cấu hình, lược đồ, dữ liệu (annotations, splits, validate, synthetic), FEATURE_SPEC | xong |
+| 1 | Khung repo, cấu hình, lược đồ, dữ liệu (annotations, splits, validate, synthetic), FEATURE_SPEC | xong |
 | 2 | YOLO/MediaPipe (bọc + giả lập), đặc trưng khung, cửa sổ, `medtrack extract` | xong, chưa chạy với model thật |
 | 3 | CVAT -> YOLO, huấn luyện YOLO26, đánh giá phát hiện, tiền gán nhãn, copy-paste | xong, chưa huấn luyện thật |
 | 4 | TCN, đặc trưng phiên, mô hình khó nuốt (GBM/logistic/luật), FSM | xong, chỉ chạy trên dữ liệu tổng hợp |
