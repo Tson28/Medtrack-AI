@@ -1,0 +1,4 @@
+name: F
+description: "C + GBM khó nuốt (so với luật ngưỡng ở C)"
+modules: {yolo: true, mediapipe: true, tcn: true, fsm: true, vlm: "off", difficulty: gbm}
+overrides: {}

@@ -1,0 +1,32 @@
+# Decision gate. GIÁ TRỊ KHỞI TẠO; tau_m, lam, k và Wf được chọn trên validation (GĐ 5).
+tau_m: 0.2                    # gọi VLM nếu margin top1 - top2 < tau_m
+lam: 0.6                      # p = lam * p_loc + (1 - lam) * p_vlm
+vlm_strong_conflict_l1: 1.5   # VLM xung đột mạnh với p_loc (L1, tối đa 2) -> NEEDS_REVIEW.
+                              # 1.0 quá thấp: VLM gần như đều (confidence 0.3) đã có L1 ~1.3 với p_loc tự tin.
+action_presence_thr: 0.5      # hành động coi là có mặt nếu điểm gộp >= ngưỡng (dùng cho conflict)
+
+stacking:
+  l2: 1.0
+  max_iter: 500
+  lr: 0.05
+
+smoothing:
+  method: median              # median | hysteresis
+  median_window: 5
+  hysteresis_high: 0.6
+  hysteresis_low: 0.4
+  k_consecutive: 3            # chỉ phát sự kiện khi giữ >= k cửa sổ liên tiếp
+
+vlm_trigger:
+  on_low_margin: true
+  on_conflict: true
+  on_pill_vanish_no_water: true
+
+grid:                         # lưới grid search trên validation
+  tau_m: [0.1, 0.2, 0.3, 0.4]
+  lam: [0.4, 0.6, 0.8]
+  k_consecutive: [1, 2, 3, 5]
+
+objective:                    # Recall cao cho các lớp ưu tiên dưới ràng buộc cảnh báo giả/giờ
+  recall_targets: [MISSED, DIFFICULTY_SWALLOWING]
+  max_false_alerts_per_hour: 1.0   # khởi tạo, cần chốt cùng người dùng cuối

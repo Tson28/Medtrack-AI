@@ -1,0 +1,277 @@
+# Cấu hình mặc định của medtrack. fsm.yaml và fusion.yaml được nạp riêng (xem config.load_config).
+# Mọi giá trị ngưỡng/siêu tham số ở đây là KHỞI TẠO, chưa được tinh chỉnh trên dữ liệu thật.
+
+project:
+  seed: 42
+  results_dir: results
+  log_level: INFO
+
+privacy:
+  save_raw_video: false        # không lưu video thô trừ khi bật cờ này
+  save_evidence_images: false  # không lưu ảnh bằng chứng
+
+video:
+  fps: 20.0                    # lấy mẫu khung hình
+  max_frames: null
+  assume_native_fps: 30.0      # dùng khi tệp video không khai báo FPS
+
+yolo:
+  weights: yolo26n.pt          # CHƯA XÁC MINH tên trọng số YOLO26; kiểm tra ở GĐ 7
+  imgsz: 640                   # 640 | 960 | 1280
+  conf: 0.25
+  iou: 0.5
+  device: cpu
+  batch_size: 8
+  tiling:                      # SAHI cho vật nhỏ
+    enabled: false
+    slice_size: 640
+    overlap_ratio: 0.2
+    include_full_frame: true   # thêm một lượt suy luận trên toàn khung (như SAHI)
+  classes: [pill, capsule, blister_pack, pill_bottle, cup, spoon, straw, hand]
+  groups:                      # gộp lớp để tính đặc trưng
+    pill: [pill, capsule]
+    cup: [cup]
+    container: [blister_pack, pill_bottle]
+
+mediapipe:                     # đường dẫn .task cần xác minh ở GĐ 7
+  face_model_path: models/face_landmarker.task
+  hand_model_path: models/hand_landmarker.task
+  pose_model_path: models/pose_landmarker_full.task
+  num_hands: 2
+  min_detection_conf: 0.5
+  min_presence_conf: 0.5
+  min_tracking_conf: 0.5
+
+features:
+  hold_max_sec: 0.5            # giữ giá trị cũ tối đa 0,5 s khi một nhóm mất
+  decay: linear
+  pose_min_visibility: 0.5     # điểm Pose có visibility thấp hơn bị coi là không quan sát được
+  min_iod_px: 4.0              # IOD nhỏ hơn -> coi như mất mặt
+  min_mouth_width_px: 1.0      # mẫu số MAR
+  head_pose_sign: {pitch: 1.0, yaw: 1.0}   # +1/-1; dấu CHƯA kiểm với video thật
+
+windowing:
+  size_frames: 50              # 2,5 s ở 20 FPS
+  stride_frames: 10            # 0,5 s
+  pill_conf_threshold: 0.5
+  min_majority_ratio: 0.6      # cửa sổ có nhãn đa số < tỉ lệ này bị đánh dấu nhiễu ở biên
+
+tcn:
+  n_blocks: 4
+  channels: 64
+  kernel_size: 3
+  dilations: [1, 2, 4, 8]
+  dropout: 0.2
+  norm_groups: 8
+  num_classes: 8
+  loss: ce_weighted            # ce_weighted | focal
+  focal_gamma: 2.0
+  class_weighting: inverse_freq
+  lr: 0.001
+  weight_decay: 0.0001
+  batch_size: 64
+  max_epochs: 100
+  early_stopping_patience: 10  # theo macro-F1 validation
+  drop_noisy_windows: true     # bỏ cửa sổ có nhãn đa số < windowing.min_majority_ratio
+  augment:
+    time_warp_max: 0.1
+    noise_std: 0.02
+    group_dropout_prob: 0.1
+    flip_prob: 0.5
+
+difficulty:
+  model: gbm                   # gbm | logistic | rule
+  multiple_sips_min: 3         # ngưỡng luật; khởi tạo
+  long_duration_sec: 30.0      # ngưỡng luật; khởi tạo
+  cough_min: 1
+  retry_min: 1                 # số lần đưa thuốc lên miệng THÊM ngoài lần đầu
+  compute_importance: true
+  target: outcome              # outcome (= DIFFICULTY_SWALLOWING) | any_flag
+  threshold: 0.5               # ngưỡng xác suất; khởi tạo, chọn lại trên validation
+  min_run_sec: 0.25            # đoạn hành động ngắn hơn bị bỏ khi đếm (lọc rung dự đoán)
+  head_tilt_deg: 12.0          # ngả đầu = |head_pitch - trung vị phiên| >= ngưỡng (độ)
+  chewing_chin_energy_min: 0.2 # std chin_vy (IOD/s) sau khi thuốc lên miệng -> chewing_flag
+  permutation_repeats: 20      # số lần xáo trộn khi đo mức quan trọng
+  lightgbm:
+    n_estimators: 200
+    learning_rate: 0.05
+    num_leaves: 15
+    min_child_samples: 5
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_lambda: 1.0
+  logistic:
+    C: 1.0
+    max_iter: 1000
+
+vlm:
+  enabled: false               # tắt mặc định (quyền riêng tư)
+  backend: mock                # anthropic | mock
+  model: claude-sonnet-5-5     # cần đối chiếu tài liệu chính thức ở GĐ 5
+  api_key_env: ANTHROPIC_API_KEY   # chỉ là TÊN biến môi trường, không bao giờ ghi khóa vào đây
+  max_retries: 2
+  timeout_sec: 30.0
+  max_tokens: 400
+  temperature: 0.0
+  blur_faces: true             # làm mờ mặt trước khi gửi (khi VLM bật)
+  mock_seed: 0
+  price_per_mtok_input: null   # chưa điền giá -> chi phí ước tính = null
+  price_per_mtok_output: null
+  keyframes:
+    min_frames: 4
+    max_frames: 8
+    image_max_side: 768
+    jpeg_quality: 85
+
+events:
+  output_dir: results/events
+
+alerts:
+  console_enabled: true
+  telegram_enabled: false
+  telegram_token_env: TELEGRAM_BOT_TOKEN
+  telegram_chat_id_env: TELEGRAM_CHAT_ID
+  min_interval_sec: 300.0
+  max_per_hour: 6
+  alert_outcomes: [MISSED, SUSPECTED_NOT_SWALLOWED, DIFFICULTY_SWALLOWING, NEEDS_REVIEW]
+
+schedule:
+  timezone: Asia/Ho_Chi_Minh
+  windows:
+    - {name: sang, time: "08:00", tolerance_min: 30}
+
+runtime:
+  camera_index: 0
+  queue_maxsize: 8
+  vlm_async: true
+  log_latency_every_n: 100
+  max_session_sec: 300.0       # phiên dài hơn bị kết thúc như hết clip
+  latency_warmup_frames: 3     # bỏ các khung đầu khi thống kê độ trễ
+
+data:
+  clip_dir: clips
+  clip_extensions: [.npz, .mp4, .avi, .mov, .mkv]
+  annotations_file: annotations.csv
+  sessions_file: sessions.json
+  splits_file: splits.json
+  lighting_values: [normal, low, backlit]
+  camera_angle_values: [frontal, side, high]
+  pill_types: [round_tablet, oval_tablet, capsule, small_tablet]
+  hard_conditions:             # subject có nhiều phiên thuộc điều kiện này nhất -> test khó
+    lighting: [low, backlit]
+    camera_angle: [side, high]
+  split:
+    train: 0.6
+    val: 0.2
+    test: 0.2
+    hard_test_subjects: 1
+    kfold: 5
+  validation:
+    min_class_share: 0.005
+    gap_tolerance_sec: 0.05
+    overlap_tolerance_sec: 0.001
+    max_session_time_sec: 600.0
+
+# Tham số bộ sinh dữ liệu tổng hợp (chỉ để kiểm thử pipeline, không phải dữ liệu thật).
+synthetic:
+  n_subjects: 10
+  repeats_per_scenario: 1
+  scenarios: [S1, S2, S3, S4, S5, S6, S7, S8]
+  tempo_range: [0.9, 1.15]
+  lead_idle_sec: [3.0, 6.0]
+  tail_idle_sec: [2.0, 5.0]
+  noise_std: 0.05
+  ar_coef: 0.9
+  smooth_sec: 0.3
+  yolo_miss_prob: 0.03
+  hand_idle_visible_prob: 0.5
+  subject_bias_std_mar: 0.02
+  subject_bias_std_pitch_deg: 3.0
+  session_condition_keep_prob: 0.8
+  lighting_weights: {normal: 0.6, low: 0.2, backlit: 0.2}
+  camera_angle_weights: {frontal: 0.6, side: 0.2, high: 0.2}
+  eye_dist_rel: {frontal: 0.12, side: 0.10, high: 0.09}
+  random_dropout:
+    rate_per_min: {yolo: 0.3, face: 1.0, hand: 1.5, pose: 1.0}
+    length_sec: [0.1, 0.8]
+  s8:
+    n_long_dropouts: 3
+    long_dropout_sec: [1.5, 4.0]
+    noise_mult: 2.0
+
+# Detector/MediaPipe giả lập (--mock): kịch bản lặp theo chu kỳ, không đọc nội dung ảnh.
+mock:
+  seed: 0
+  scene_period_sec: 14.0
+  dropout_horizon_sec: 3600.0
+  dropout_rate_per_min: {yolo: 0.3, face: 1.0, hand: 1.5, pose: 1.0}
+  dropout_length_sec: [0.1, 0.8]
+  geometry:
+    face_center: [0.5, 0.4]
+    iod_rel_height: 0.12
+    mouth_width_iod: 0.75
+    mouth_dy_iod: 0.9
+    chin_dy_iod: 0.8
+
+# Dữ liệu ảnh cho YOLO: chuyển CVAT -> YOLO và kiểm tra nhãn. Thứ tự lớp = yolo.classes.
+yolo_data:
+  subject_regex: '^(?P<subject>[A-Za-z]+_\d+)'   # tên ảnh phải bắt đầu bằng mã người, vd subj_003_...
+  clip_regex: '^(?P<clip>.+)_f\d+'               # các khung cùng một video
+  image_extensions: [.jpg, .jpeg, .png, .bmp, .webp]
+  min_box_px: 2.0
+  coord_tolerance_px: 1.0
+  duplicate_iou: 0.95
+  polygons_as_boxes: false
+  copy_images: true
+  label_aliases: {}                               # vd {Pill: pill, Cup: cup}
+
+# Huấn luyện YOLO26 (n/s/m, imgsz 640/960/1280).
+yolo_train:
+  model_size: n
+  imgsz: 640
+  epochs: 100
+  batch: 16
+  device: null
+  workers: 4
+  patience: 20
+  cache: false
+  deterministic: true
+  pretrained: true
+  eval_split: val             # test/hard_test chỉ chạy với --final-test
+  small_object_hint_share: 0.5  # tỉ lệ vật nhỏ vượt mức này thì gợi ý tăng imgsz/tiling
+  augment:
+    mosaic: 1.0
+    mixup: 0.0
+    copy_paste: 0.0           # VÔ HIỆU với nhãn chỉ có hộp; dùng `medtrack yolo copy-paste`
+    close_mosaic: 10
+    hsv_h: 0.015
+    hsv_s: 0.7
+    hsv_v: 0.4
+    degrees: 0.0
+    translate: 0.1
+    scale: 0.5
+    shear: 0.0
+    perspective: 0.0
+    flipud: 0.0
+    fliplr: 0.5
+
+# Tiền gán nhãn + chọn ảnh theo độ bất định (active learning).
+active_learning:
+  conf: 0.25
+  floor: 0.05
+  empty_policy: last          # first | last | skip
+  budget: 100
+  max_per_clip: 3
+
+eval:
+  bootstrap_resamples: 1000
+  ci_alpha: 0.05
+  segment_iou: 0.5
+  detection:
+    conf_floor: 0.001
+    nms_iou: 0.7
+    iou_start: 0.5
+    iou_stop: 0.95
+    iou_count: 10
+    pr_conf: 0.25
+    size_area_px: [1024.0, 9216.0]   # small < 32^2, medium < 96^2 (ngưỡng COCO, pixel ảnh gốc)

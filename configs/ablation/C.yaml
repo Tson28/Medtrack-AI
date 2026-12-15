@@ -1,0 +1,4 @@
+name: C
+description: "B + TCN nhận dạng hành động"
+modules: {yolo: true, mediapipe: true, tcn: true, fsm: true, vlm: "off", difficulty: rule}
+overrides: {}

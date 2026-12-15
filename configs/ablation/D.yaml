@@ -1,0 +1,4 @@
+name: D
+description: "C + VLM chọn lọc chỉ cho ca mơ hồ"
+modules: {yolo: true, mediapipe: true, tcn: true, fsm: true, vlm: selective, difficulty: rule}
+overrides: {}

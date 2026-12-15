@@ -1,0 +1,4 @@
+name: B
+description: "A + MediaPipe (Face/Hands/Pose)"
+modules: {yolo: true, mediapipe: true, tcn: false, fsm: true, vlm: "off", difficulty: rule}
+overrides: {}

@@ -1,0 +1,4 @@
+name: E
+description: "Chỉ VLM trên toàn clip (không YOLO, MediaPipe, TCN, FSM)"
+modules: {yolo: false, mediapipe: false, tcn: false, fsm: false, vlm: full_clip, difficulty: rule}
+overrides: {}

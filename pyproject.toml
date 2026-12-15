@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medtrack"
+version = "0.1.0"
+description = "Ước lượng xác suất trạng thái uống thuốc từ video RGB (đề tài nghiên cứu khoa học)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+    "typer>=0.12",
+    "tzdata>=2024.1; sys_platform == 'win32'",  # zoneinfo trên Windows cần dữ liệu múi giờ
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+# Các nhóm nặng được tách riêng để test lõi chạy được mà không cần cài chúng.
+ml = ["torch>=2.2", "scikit-learn>=1.4", "lightgbm>=4.3", "shap>=0.45", "pandas>=2.1", "pyarrow>=15"]
+vision = ["ultralytics>=8.3", "mediapipe>=0.10", "opencv-python-headless>=4.9"]
+vlm = ["anthropic>=0.40"]
+# Xuất ONNX: onnxscript cho bộ xuất mới của PyTorch (thiếu thì dùng bộ xuất TorchScript cũ).
+onnx = ["onnx>=1.16", "onnxruntime>=1.18", "onnxscript>=0.2"]
+
+[project.scripts]
+medtrack = "medtrack.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "N", "C4"]
+
+[tool.ruff.lint.per-file-ignores]
+# dict(...) làm kwargs và các câu khẳng định dài kèm chú thích trong test
+"tests/*" = ["C408", "E501"]

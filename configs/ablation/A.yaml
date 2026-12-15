@@ -1,0 +1,4 @@
+name: A
+description: "YOLO + luật (FSM dựa trên YOLO); không MediaPipe, TCN, VLM; khó nuốt bằng luật ngưỡng"
+modules: {yolo: true, mediapipe: false, tcn: false, fsm: true, vlm: "off", difficulty: rule}
+overrides: {}

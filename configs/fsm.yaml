@@ -1,0 +1,18 @@
+# Máy trạng thái uống thuốc. GIÁ TRỊ KHỞI TẠO — không phải chân lý;
+# phải được tinh chỉnh trên tập validation khi có dữ liệu thật.
+# Xử lý khi hết giờ / hết clip: xem TIMEOUT_ACTIONS, END_OF_CLIP_OUTCOME trong fsm/state_machine.py.
+timeouts_sec:            # thời gian tối đa ở mỗi trạng thái (IDLE do scheduler quản lý)
+  PREPARING: 60.0
+  PILL_IN_HAND: 20.0
+  HAND_TO_MOUTH: 8.0
+  PILL_DISAPPEARED: 10.0
+  DRINKING: 15.0
+  SWALLOW_PHASE: 10.0
+  VERIFIED: 8.0          # chờ động tác mở miệng kiểm tra
+
+thresholds:
+  pill_present_conf: 0.5   # hysteresis: thấy thuốc khi conf >= giá trị này
+  pill_absent_conf: 0.2    # coi là biến mất khi conf < giá trị này
+  action_prob_min: 0.5
+  near_mouth_dist: 0.8     # đơn vị IOD
+  min_state_frames: 3
