@@ -39,7 +39,7 @@ S1 uống bình thường; S2 bỏ lỡ; S3 thuốc biến mất không uống n
 - Giá chi phí VLM để `null`; chi phí ước tính sẽ là `null` thay vì số bịa.
 
 ## GĐ 2: nhận thức, đặc trưng khung, cửa sổ, trích xuất
-**Sửa đặc tả GĐ 0**: `hand_wrist_speed` và `hand_pinch_dist` chuẩn hóa theo IOD (lấy từ mặt) nên được đánh dấu "cần tham chiếu mặt" (trước đó thiếu); khi mất mặt quá 0,5 s chúng về 0 như các đặc trưng khoảng cách tới miệng. Bộ sinh tổng hợp tự theo (đọc `MOUTH_REF_IDX`).
+**Sửa đặc tả GĐ 1**: `hand_wrist_speed` và `hand_pinch_dist` chuẩn hóa theo IOD (lấy từ mặt) nên được đánh dấu "cần tham chiếu mặt" (trước đó thiếu); khi mất mặt quá 0,5 s chúng về 0 như các đặc trưng khoảng cách tới miệng. Bộ sinh tổng hợp tự theo (đọc `MOUTH_REF_IDX`).
 
 **Quyết định thiết kế**
 - Điểm mốc chuẩn hóa được đổi sang PIXEL trước khi tính (MAR, khoảng cách) để không bị méo theo tỉ lệ khung hình; test kiểm bằng ảnh 640x480.
